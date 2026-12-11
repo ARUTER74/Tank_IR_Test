@@ -14,12 +14,13 @@ jobs:
           arduino-cli core update-index
           arduino-cli core install esp32:esp32
       - name: Install Libraries
-        run: arduino-cli lib install "IRremote"
-        run: arduino-cli lib install "ESP32Servo"
+        run: |
+          arduino-cli lib install "IRremote"
+          arduino-cli lib install "ESP32Servo"
       - name: Compile Sketch
         run: arduino-cli compile --fqbn esp32:esp32:esp32s3 --output-dir ./build Servo_Test.ino
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
           name: firmware
-          path: ./build/Tank_IR_Test.ino.bin
+          path: ./build/Servo_Test.ino.bin
