@@ -1,31 +1,34 @@
-// Список пинов, которые мы хотим проверить (те, что планировали использовать)
-int pinsToTest[] = {4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 21};
-int numPins = sizeof(pinsToTest) / sizeof(pinsToTest[0]);
+// Пины управления одним мотором
+const int AIN1 = 4;
+const int AIN2 = 5;
 
 void setup() {
-  Serial.begin(115200);
-  // Настраиваем все пины из списка как выходы
-  for (int i = 0; i < numPins; i++) {
-    pinMode(pinsToTest[i], OUTPUT);
-    digitalWrite(pinsToTest[i], LOW); // Выключаем всё при старте
-  }
-  Serial.println("Тест пинов начат!");
+  pinMode(AIN1, OUTPUT);
+  pinMode(AIN2, OUTPUT);
+  
+  // Изначально мотор стоит
+  digitalWrite(AIN1, LOW);
+  digitalWrite(AIN2, LOW);
 }
 
 void loop() {
-  // Проходим по всем пинам по очереди
-  for (int i = 0; i < numPins; i++) {
-    int currentPin = pinsToTest[i];
-    
-    Serial.print("Проверяем пин: ");
-    Serial.println(currentPin);
+  // 1. Вращаем мотор ВПЕРЕД на средней скорости (2 секунды)
+  digitalWrite(AIN2, LOW);
+  analogWrite(AIN1, 150); // Скорость 150 из 255
+  delay(2000);
 
-    // Включаем пин
-    digitalWrite(currentPin, HIGH);
-    delay(500); // Горит 0.5 секунды
-    
-    // Выключаем пин
-    digitalWrite(currentPin, LOW);
-    delay(500); // Не горит 0.5 секунды
-  }
+  // 2. СТОП (1 секунда)
+  digitalWrite(AIN1, LOW);
+  digitalWrite(AIN2, LOW);
+  delay(1000);
+
+  // 3. Вращаем мотор НАЗАД (2 секунды)
+  digitalWrite(AIN1, LOW);
+  analogWrite(AIN2, 150);
+  delay(2000);
+
+  // 4. СТОП (2 секунды)
+  digitalWrite(AIN1, LOW);
+  digitalWrite(AIN2, LOW);
+  delay(2000);
 }
