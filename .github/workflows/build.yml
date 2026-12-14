@@ -19,8 +19,18 @@ jobs:
           arduino-cli lib install "ESP32Servo"
       - name: Compile Sketch
         run: arduino-cli compile --fqbn esp32:esp32:esp32s3 --output-dir ./build Tank_IR_Test.ino
+      - name: Merge Binaries
+        run: |
+          ESPTOOL=$(find ~/.arduino15/packages/esp32/tools/esptool_py -name "esptool" -o -name "esptool.py" | head -n 1)
+          BOOT_APP0=$(find ~/.arduino15/packages/esp32/hardware/esp32 -name "boot_app0.bin" | head -n 1)
+          $ESPTOOL --chip esp32s3 merge-bin -o ./build/Tank_merged.bin --flash-mode dio --flash-freq 80m --flash-size 4MB \
+            0x0 ./build/Tank_IR_Test.ino.bootloader.bin \
+            0x8000 ./build/Tank_IR_Test.ino.partitions.bin \
+            0xe000 "$BOOT_APP0" \
+            0x10000 ./build/Tank_IR_Test.ino.bin
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
           name: firmware
-          path: ./build/Tank_IR_Test.ino.bin
+          path: ./build/Tank_merged.bin
+          
