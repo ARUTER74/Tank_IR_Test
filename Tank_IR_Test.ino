@@ -66,26 +66,6 @@ void turnRight() {
   analogWrite(R_AIN2, MOTOR_SPEED); analogWrite(R_BIN2, MOTOR_SPEED);
 }
 
-// Тест серв (не блокирует сервер)
-void testServos() {
-  for (int i = 0; i <= 180; i += 5) {
-    servoPan.write(i);
-    servoTilt.write(i);
-    delay(30);
-    server.handleClient();
-  }
-  for (int i = 180; i >= 0; i -= 5) {
-    servoPan.write(i);
-    servoTilt.write(i);
-    delay(30);
-    server.handleClient();
-  }
-  panAngle = 90;
-  tiltAngle = 90;
-  servoPan.write(90);
-  servoTilt.write(90);
-}
-
 const char index_html[] PROGMEM = R"rawliteral(
 <!DOCTYPE html>
 <html>
@@ -100,7 +80,6 @@ const char index_html[] PROGMEM = R"rawliteral(
     button { padding: 18px; font-size: 18px; background: #333; color: #fff; border: 2px solid #555; border-radius: 10px; }
     button:active { background: #0f0; color: #000; }
     .stop { background: #a00; border-color: #f00; }
-    .test { background: #06c; border-color: #09f; }
     .servo { display: flex; justify-content: center; gap: 10px; margin: 10px; }
     .servo button { padding: 12px 20px; font-size: 16px; }
   </style>
@@ -124,9 +103,6 @@ const char index_html[] PROGMEM = R"rawliteral(
   <div class="servo">
     <button onclick="send('TU')">▲ Вверх</button>
     <button onclick="send('TD')">▼ Вниз</button>
-  </div>
-  <div class="servo">
-    <button class="test" onclick="send('STEST')">🔄 Тест серв</button>
   </div>
 
   <script>
@@ -165,7 +141,6 @@ void setup() {
   server.on("/PC", []() { panAngle = 90; servoPan.write(90); server.send(200, "text/plain", "OK"); });
   server.on("/TU", []() { tiltAngle = min(180, tiltAngle + 10); servoTilt.write(tiltAngle); server.send(200, "text/plain", "OK"); });
   server.on("/TD", []() { tiltAngle = max(0, tiltAngle - 10); servoTilt.write(tiltAngle); server.send(200, "text/plain", "OK"); });
-  server.on("/STEST", []() { testServos(); server.send(200, "text/plain", "OK"); });
 
   server.begin();
 }
