@@ -6,7 +6,7 @@ const char* ssid = "Tank_Control";
 const char* password = "12345678";
 WebServer server(80);
 
-// Моторы
+// ===== МОТОРЫ =====
 const int L_AIN1 = 4;
 const int L_AIN2 = 5;
 const int L_BIN1 = 6;
@@ -16,7 +16,7 @@ const int R_AIN2 = 9;
 const int R_BIN1 = 10;
 const int R_BIN2 = 11;
 
-// Сервы
+// ===== СЕРВЫ =====
 Servo servoPan;
 Servo servoTilt;
 const int PAN_PIN = 12;
@@ -24,13 +24,14 @@ const int TILT_PIN = 13;
 int panAngle = 90;
 int tiltAngle = 90;
 
-const int MOTOR_SPEED = 180;
+// ===== СКОРОСТЬ =====
+const int MOTOR_SPEED = 180; // 70% от 255
 
 void stopAll() {
-  digitalWrite(L_AIN1, LOW); digitalWrite(L_AIN2, LOW);
-  digitalWrite(L_BIN1, LOW); digitalWrite(L_BIN2, LOW);
-  digitalWrite(R_AIN1, LOW); digitalWrite(R_AIN2, LOW);
-  digitalWrite(R_BIN1, LOW); digitalWrite(R_BIN2, LOW);
+  analogWrite(L_AIN1, 0); analogWrite(L_AIN2, 0);
+  analogWrite(L_BIN1, 0); analogWrite(L_BIN2, 0);
+  analogWrite(R_AIN1, 0); analogWrite(R_AIN2, 0);
+  analogWrite(R_BIN1, 0); analogWrite(R_BIN2, 0);
 }
 
 void moveForward() {
@@ -48,6 +49,7 @@ void moveBackward() {
 }
 
 void turnLeft() {
+  // Левый борт назад, правый вперёд
   digitalWrite(L_AIN1, LOW); digitalWrite(L_BIN1, LOW);
   digitalWrite(R_AIN2, LOW); digitalWrite(R_BIN2, LOW);
   analogWrite(L_AIN2, MOTOR_SPEED); analogWrite(L_BIN2, MOTOR_SPEED);
@@ -55,10 +57,28 @@ void turnLeft() {
 }
 
 void turnRight() {
+  // Левый борт вперёд, правый назад
   digitalWrite(L_AIN2, LOW); digitalWrite(L_BIN2, LOW);
   digitalWrite(R_AIN1, LOW); digitalWrite(R_BIN1, LOW);
   analogWrite(L_AIN1, MOTOR_SPEED); analogWrite(L_BIN1, MOTOR_SPEED);
   analogWrite(R_AIN2, MOTOR_SPEED); analogWrite(R_BIN2, MOTOR_SPEED);
+}
+
+void testServos() {
+  for (int i = 0; i <= 180; i += 5) {
+    servoPan.write(i);
+    servoTilt.write(i);
+    delay(30);
+  }
+  for (int i = 180; i >= 0; i -= 5) {
+    servoPan.write(i);
+    servoTilt.write(i);
+    delay(30);
+  }
+  panAngle = 90;
+  tiltAngle = 90;
+  servoPan.write(90);
+  servoTilt.write(90);
 }
 
 const char index_html[] PROGMEM = R"rawliteral(
@@ -75,12 +95,13 @@ const char index_html[] PROGMEM = R"rawliteral(
     button { padding: 18px; font-size: 18px; background: #333; color: #fff; border: 2px solid #555; border-radius: 10px; }
     button:active { background: #0f0; color: #000; }
     .stop { background: #a00; border-color: #f00; }
+    .test { background: #06c; border-color: #09f; }
     .servo { display: flex; justify-content: center; gap: 10px; margin: 10px; }
     .servo button { padding: 12px 20px; font-size: 16px; }
   </style>
 </head>
 <body>
-  <h2>🚗 Моторы</h2>
+  <h2>🚗 Моторы (70%)</h2>
   <div class="grid">
     <div></div><button onclick="send('F')">▲</button><div></div>
     <button onclick="send('L')">◀</button>
@@ -98,6 +119,9 @@ const char index_html[] PROGMEM = R"rawliteral(
   <div class="servo">
     <button onclick="send('TU')">▲ Вверх</button>
     <button onclick="send('TD')">▼ Вниз</button>
+  </div>
+  <div class="servo">
+    <button class="test" onclick="send('STEST')">🔄 Тест серв</button>
   </div>
 
   <script>
@@ -136,6 +160,7 @@ void setup() {
   server.on("/PC", []() { panAngle = 90; servoPan.write(90); server.send(200, "text/plain", "OK"); });
   server.on("/TU", []() { tiltAngle = min(180, tiltAngle + 10); servoTilt.write(tiltAngle); server.send(200, "text/plain", "OK"); });
   server.on("/TD", []() { tiltAngle = max(0, tiltAngle - 10); servoTilt.write(tiltAngle); server.send(200, "text/plain", "OK"); });
+  server.on("/STEST", []() { testServos(); server.send(200, "text/plain", "OK"); });
 
   server.begin();
 }
