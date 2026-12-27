@@ -63,6 +63,33 @@ void turnRight() {
   digitalWrite(R_AIN2, HIGH); digitalWrite(R_BIN2, HIGH);
 }
 
+// Зрелищный тест серв
+void testServos() {
+  // 1. Плавный поклон вправо-влево с наклоном вверх-вниз
+  for (int i = 0; i <= 180; i += 5) {
+    servoPan.write(i);
+    servoTilt.write(map(i, 0, 180, 30, 150));
+    delay(20);
+    server.handleClient();
+  }
+  for (int i = 180; i >= 0; i -= 5) {
+    servoPan.write(i);
+    servoTilt.write(map(i, 180, 0, 30, 150));
+    delay(20);
+    server.handleClient();
+  }
+  // 2. Быстрый "взмах" башней
+  for (int i = 0; i < 3; i++) {
+    servoPan.write(0); delay(150); server.handleClient();
+    servoPan.write(180); delay(150); server.handleClient();
+  }
+  // 3. Возврат в центр
+  panAngle = 90;
+  tiltAngle = 90;
+  servoPan.write(90);
+  servoTilt.write(90);
+}
+
 const char index_html[] PROGMEM = R"rawliteral(
 <!DOCTYPE html>
 <html>
@@ -77,6 +104,7 @@ const char index_html[] PROGMEM = R"rawliteral(
     button { padding: 18px; font-size: 18px; background: #333; color: #fff; border: 2px solid #555; border-radius: 10px; }
     button:active { background: #0f0; color: #000; }
     .stop { background: #a00; border-color: #f00; }
+    .test { background: #06c; border-color: #09f; }
     .servo { display: flex; justify-content: center; gap: 10px; margin: 10px; }
     .servo button { padding: 12px 20px; font-size: 16px; }
   </style>
@@ -100,6 +128,9 @@ const char index_html[] PROGMEM = R"rawliteral(
   <div class="servo">
     <button onclick="send('TU')">▲ Вверх</button>
     <button onclick="send('TD')">▼ Вниз</button>
+  </div>
+  <div class="servo">
+    <button class="test" onclick="send('STEST')">🔄 Тест серв</button>
   </div>
 
   <script>
@@ -133,11 +164,14 @@ void setup() {
   server.on("/R", []() { turnRight(); server.send(200, "text/plain", "OK"); });
   server.on("/S", []() { stopAll(); server.send(200, "text/plain", "OK"); });
 
-  server.on("/PL", []() { panAngle = max(0, panAngle - 10); servoPan.write(panAngle); server.send(200, "text/plain", "OK"); });
-  server.on("/PR", []() { panAngle = min(180, panAngle + 10); servoPan.write(panAngle); server.send(200, "text/plain", "OK"); });
+  // ИСПРАВЛЕННЫЕ НАПРАВЛЕНИЯ СЕРВ
+  server.on("/PL", []() { panAngle = min(180, panAngle + 10); servoPan.write(panAngle); server.send(200, "text/plain", "OK"); });
+  server.on("/PR", []() { panAngle = max(0, panAngle - 10); servoPan.write(panAngle); server.send(200, "text/plain", "OK"); });
   server.on("/PC", []() { panAngle = 90; servoPan.write(90); server.send(200, "text/plain", "OK"); });
   server.on("/TU", []() { tiltAngle = min(180, tiltAngle + 10); servoTilt.write(tiltAngle); server.send(200, "text/plain", "OK"); });
   server.on("/TD", []() { tiltAngle = max(0, tiltAngle - 10); servoTilt.write(tiltAngle); server.send(200, "text/plain", "OK"); });
+
+  server.on("/STEST", []() { testServos(); server.send(200, "text/plain", "OK"); });
 
   server.begin();
 }
