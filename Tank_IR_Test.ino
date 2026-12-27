@@ -4,28 +4,32 @@
 
 const char* ssid = "Tank_Control";
 const char* password = "12345678";
+
 WebServer server(80);
 
-// ===== МОТОРЫ =====
+// Моторы (левый борт)
 const int L_AIN1 = 4;
 const int L_AIN2 = 5;
 const int L_BIN1 = 6;
 const int L_BIN2 = 7;
+
+// Моторы (правый борт)
 const int R_AIN1 = 8;
 const int R_AIN2 = 9;
 const int R_BIN1 = 10;
 const int R_BIN2 = 11;
 
-// ===== СЕРВЫ =====
+// Сервы
 Servo servoPan;
 Servo servoTilt;
 const int PAN_PIN = 12;
 const int TILT_PIN = 13;
+
 int panAngle = 90;
 int tiltAngle = 90;
 
-// ===== СКОРОСТЬ =====
-const int MOTOR_SPEED = 180; // 70% от 255
+// Скорость моторов (70% от 255)
+const int MOTOR_SPEED = 180;
 
 void stopAll() {
   analogWrite(L_AIN1, 0); analogWrite(L_AIN2, 0);
@@ -49,7 +53,6 @@ void moveBackward() {
 }
 
 void turnLeft() {
-  // Левый борт назад, правый вперёд
   digitalWrite(L_AIN1, LOW); digitalWrite(L_BIN1, LOW);
   digitalWrite(R_AIN2, LOW); digitalWrite(R_BIN2, LOW);
   analogWrite(L_AIN2, MOTOR_SPEED); analogWrite(L_BIN2, MOTOR_SPEED);
@@ -57,23 +60,25 @@ void turnLeft() {
 }
 
 void turnRight() {
-  // Левый борт вперёд, правый назад
   digitalWrite(L_AIN2, LOW); digitalWrite(L_BIN2, LOW);
   digitalWrite(R_AIN1, LOW); digitalWrite(R_BIN1, LOW);
   analogWrite(L_AIN1, MOTOR_SPEED); analogWrite(L_BIN1, MOTOR_SPEED);
   analogWrite(R_AIN2, MOTOR_SPEED); analogWrite(R_BIN2, MOTOR_SPEED);
 }
 
+// Тест серв (не блокирует сервер)
 void testServos() {
   for (int i = 0; i <= 180; i += 5) {
     servoPan.write(i);
     servoTilt.write(i);
     delay(30);
+    server.handleClient();
   }
   for (int i = 180; i >= 0; i -= 5) {
     servoPan.write(i);
     servoTilt.write(i);
     delay(30);
+    server.handleClient();
   }
   panAngle = 90;
   tiltAngle = 90;
@@ -155,8 +160,8 @@ void setup() {
   server.on("/R", []() { turnRight(); server.send(200, "text/plain", "OK"); });
   server.on("/S", []() { stopAll(); server.send(200, "text/plain", "OK"); });
 
-  server.on("/PL", []() { panAngle = min(180, panAngle + 10); servoPan.write(panAngle); server.send(200, "text/plain", "OK"); });
-  server.on("/PR", []() { panAngle = max(0, panAngle - 10); servoPan.write(panAngle); server.send(200, "text/plain", "OK"); });
+  server.on("/PL", []() { panAngle = max(0, panAngle - 10); servoPan.write(panAngle); server.send(200, "text/plain", "OK"); });
+  server.on("/PR", []() { panAngle = min(180, panAngle + 10); servoPan.write(panAngle); server.send(200, "text/plain", "OK"); });
   server.on("/PC", []() { panAngle = 90; servoPan.write(90); server.send(200, "text/plain", "OK"); });
   server.on("/TU", []() { tiltAngle = min(180, tiltAngle + 10); servoTilt.write(tiltAngle); server.send(200, "text/plain", "OK"); });
   server.on("/TD", []() { tiltAngle = max(0, tiltAngle - 10); servoTilt.write(tiltAngle); server.send(200, "text/plain", "OK"); });
