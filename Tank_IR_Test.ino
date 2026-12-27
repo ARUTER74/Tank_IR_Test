@@ -22,8 +22,8 @@ const int R_BIN2 = 11;
 // Сервы
 Servo servoPan;
 Servo servoTilt;
-const int PAN_PIN = 12;
-const int TILT_PIN = 13;
+const int PAN_PIN = 14;
+const int TILT_PIN = 15;
 
 int panAngle = 90;
 int tiltAngle = 90;
