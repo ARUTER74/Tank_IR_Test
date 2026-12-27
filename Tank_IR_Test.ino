@@ -1,13 +1,12 @@
 #include <WiFi.h>
 #include <WebServer.h>
 #include <ESP32Servo.h>
-#include <IRremote.hpp>
 
 const char* ssid = "Tank_Control";
 const char* password = "12345678";
 WebServer server(80);
 
-// ===== МОТОРЫ =====
+// Моторы
 const int L_AIN1 = 4;
 const int L_AIN2 = 5;
 const int L_BIN1 = 6;
@@ -17,7 +16,7 @@ const int R_AIN2 = 9;
 const int R_BIN1 = 10;
 const int R_BIN2 = 11;
 
-// ===== СЕРВЫ =====
+// Сервы
 Servo servoPan;
 Servo servoTilt;
 const int PAN_PIN = 12;
@@ -25,15 +24,7 @@ const int TILT_PIN = 13;
 int panAngle = 90;
 int tiltAngle = 90;
 
-// ===== ИК И СВЕТОДИОДЫ =====
-const int IR_RECV_PIN = 14;
-const int IR_SEND_PIN = 15;
-const int LED_SHOT_PIN = 16;
-const int LED_HIT_PIN = 17;
-
-// ===== НАСТРОЙКИ =====
-const int MOTOR_SPEED = 180; // 70% от 255
-bool isAlive = true;
+const int MOTOR_SPEED = 180;
 
 void stopAll() {
   digitalWrite(L_AIN1, LOW); digitalWrite(L_AIN2, LOW);
@@ -70,34 +61,6 @@ void turnRight() {
   analogWrite(R_AIN2, MOTOR_SPEED); analogWrite(R_BIN2, MOTOR_SPEED);
 }
 
-void fire() {
-  if (!isAlive) return;
-  Serial.println("Выстрел!");
-  digitalWrite(LED_SHOT_PIN, HIGH);
-  IrSender.sendNEC(0x1234, 32);
-  delay(50);
-  digitalWrite(LED_SHOT_PIN, LOW);
-}
-
-void testServos() {
-  // Плавно водим обе сервы от 0 до 180 и обратно
-  for (int i = 0; i <= 180; i += 5) {
-    servoPan.write(i);
-    servoTilt.write(i);
-    delay(30);
-  }
-  for (int i = 180; i >= 0; i -= 5) {
-    servoPan.write(i);
-    servoTilt.write(i);
-    delay(30);
-  }
-  // Возвращаем в центр
-  panAngle = 90;
-  tiltAngle = 90;
-  servoPan.write(90);
-  servoTilt.write(90);
-}
-
 const char index_html[] PROGMEM = R"rawliteral(
 <!DOCTYPE html>
 <html>
@@ -112,14 +75,12 @@ const char index_html[] PROGMEM = R"rawliteral(
     button { padding: 18px; font-size: 18px; background: #333; color: #fff; border: 2px solid #555; border-radius: 10px; }
     button:active { background: #0f0; color: #000; }
     .stop { background: #a00; border-color: #f00; }
-    .fire { background: #b60; border-color: #f80; font-size: 22px; }
     .servo { display: flex; justify-content: center; gap: 10px; margin: 10px; }
     .servo button { padding: 12px 20px; font-size: 16px; }
-    .test { background: #06c; border-color: #09f; }
   </style>
 </head>
 <body>
-  <h2>🚗 Моторы (скорость 70%)</h2>
+  <h2>🚗 Моторы</h2>
   <div class="grid">
     <div></div><button onclick="send('F')">▲</button><div></div>
     <button onclick="send('L')">◀</button>
@@ -138,12 +99,6 @@ const char index_html[] PROGMEM = R"rawliteral(
     <button onclick="send('TU')">▲ Вверх</button>
     <button onclick="send('TD')">▼ Вниз</button>
   </div>
-  <div class="servo">
-    <button class="test" onclick="send('STEST')">🔄 Тест серв</button>
-  </div>
-
-  <h2>💥 Огонь</h2>
-  <button class="fire" onclick="send('FIRE')">🔥 ВЫСТРЕЛ</button>
 
   <script>
     function send(cmd) { fetch('/' + cmd); }
@@ -159,17 +114,12 @@ void setup() {
   pinMode(L_BIN1, OUTPUT); pinMode(L_BIN2, OUTPUT);
   pinMode(R_AIN1, OUTPUT); pinMode(R_AIN2, OUTPUT);
   pinMode(R_BIN1, OUTPUT); pinMode(R_BIN2, OUTPUT);
-  pinMode(LED_SHOT_PIN, OUTPUT);
-  pinMode(LED_HIT_PIN, OUTPUT);
   stopAll();
 
   servoPan.attach(PAN_PIN);
   servoTilt.attach(TILT_PIN);
   servoPan.write(90);
   servoTilt.write(90);
-
-  IrReceiver.begin(IR_RECV_PIN, ENABLE_LED_FEEDBACK);
-  IrSender.begin(IR_SEND_PIN);
 
   WiFi.softAP(ssid, password);
   Serial.print("IP: "); Serial.println(WiFi.softAPIP());
@@ -181,28 +131,15 @@ void setup() {
   server.on("/R", []() { turnRight(); server.send(200, "text/plain", "OK"); });
   server.on("/S", []() { stopAll(); server.send(200, "text/plain", "OK"); });
 
-  // Сервы (исправлены направления: влево-вправо, вверх-вниз)
   server.on("/PL", []() { panAngle = min(180, panAngle + 10); servoPan.write(panAngle); server.send(200, "text/plain", "OK"); });
   server.on("/PR", []() { panAngle = max(0, panAngle - 10); servoPan.write(panAngle); server.send(200, "text/plain", "OK"); });
   server.on("/PC", []() { panAngle = 90; servoPan.write(90); server.send(200, "text/plain", "OK"); });
   server.on("/TU", []() { tiltAngle = min(180, tiltAngle + 10); servoTilt.write(tiltAngle); server.send(200, "text/plain", "OK"); });
   server.on("/TD", []() { tiltAngle = max(0, tiltAngle - 10); servoTilt.write(tiltAngle); server.send(200, "text/plain", "OK"); });
 
-  server.on("/STEST", []() { testServos(); server.send(200, "text/plain", "OK"); });
-  server.on("/FIRE", []() { fire(); server.send(200, "text/plain", "OK"); });
-
   server.begin();
 }
 
 void loop() {
   server.handleClient();
-
-  if (IrReceiver.decode()) {
-    Serial.print("Попадание! Код: 0x");
-    Serial.println(IrReceiver.decodedIRData.decodedRawData, HEX);
-    digitalWrite(LED_HIT_PIN, HIGH);
-    delay(500);
-    digitalWrite(LED_HIT_PIN, LOW);
-    IrReceiver.resume();
-  }
 }
